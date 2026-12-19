@@ -59,9 +59,15 @@ variable "timezone" {
 }
 
 variable "cpu" {
-  description = "The CPU resources to allocate (MHz)"
+  description = "CPU allocation in MHz. With cpu_hard_limit=true this is also a hard ceiling: the podman driver converts it to a CFS quota from the node's total compute (polaris: 52800 MHz / 24 cores, so 17600 MHz is ~8 cores)."
   type        = number
-  default     = 4000
+  default     = 17600
+}
+
+variable "cpu_hard_limit" {
+  description = "Enforce cpu as a hard CFS quota instead of a soft scheduling weight. Without this, a software transcode (e.g. a flow's CPU fail-over path) can consume every core on the host."
+  type        = bool
+  default     = true
 }
 
 variable "memory" {

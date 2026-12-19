@@ -62,18 +62,19 @@ This pack creates up to 4 Nomad jobs:
 | `datacenters` | Eligible datacenters | `["dc1"]` |
 | `region` | Nomad region | `global` |
 | `namespace` | Nomad namespace | `default` |
-| `image` | Container image | `docker.io/revenz/fileflows:latest` |
+| `image` | Container image (pinned numeric tag, never `:latest`) | `docker.io/revenz/fileflows:26.11` |
 | `gpu_transcoding` | Enable GPU passthrough and host driver mounts | `true` |
 | `gpu_devices` | GPU device mappings (host:container) | `card1`, `renderD129` |
 | `fileflows_uid` | UID for FileFlows user | `1002` |
 | `fileflows_gid` | GID for FileFlows group | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
-| `cpu` | CPU allocation (MHz) | `4000` |
+| `cpu` | CPU allocation (MHz). With `cpu_hard_limit=true` this is also a hard ceiling | `17600` (~8 of polaris's 24 cores) |
+| `cpu_hard_limit` | Enforce `cpu` as a hard CFS quota instead of a soft scheduling weight | `true` |
 | `memory` | Memory allocation (MB) | `16384` (two concurrent 4K VMAF encodes peak past 4GB) |
 | `port` | FileFlows web UI port | `5000` |
 | `media_volume_name` | CSI volume name | `media-drive` |
 | `config_volume_name` | Config host volume | `fileflows-config` |
-| `temp_path` | Host path for processing cache | `/tmp/fileflows` |
+| `temp_path` | Host path for processing cache | `/var/cache/fileflows` |
 | `register_consul_service` | Register with Consul | `true` |
 | `consul_service_name` | Consul service name | `fileflows` |
 
@@ -106,6 +107,32 @@ FileFlows writes large temporary files during transcoding. The `temp_path` varia
 
 ```bash
 nomad-pack run packs/fileflows -var temp_path=/ssd/fileflows-temp
+```
+
+## CPU Hard Limit
+
+`resources.cpu` in Nomad is only a **soft scheduling weight** — by itself it does
+not stop a task from using every core on the host. This pack sets the podman
+driver's `cpu_hard_limit`, which turns `cpu` into a CFS quota.
+
+The quota is derived from the node's total compute: `quota = cpu / cpu.totalcompute * cores`.
+On polaris (`cpu.totalcompute = 52800`, 24 cores) the default `cpu = 17600` caps
+the whole FileFlows container at **8 cores**, leaving the rest for Plex and the
+other services. Normal QSV/AV1 encodes use ~2% CPU, so the cap only bites on
+CPU-bound work.
+
+This matters because flows can silently fall back to software encoding. The
+`Optimize Movie AV1/AAC` flow has a **CPU Fail-over Encode** branch
+(`libx265 -preset slow`) that runs when the primary `av1_qsv` encode fails —
+e.g. on 4K HDR10 titles QSV rejects with `incompatible video parameters`. Without
+a hard cap, one such file pins ~22 cores for 30+ hours (observed 2026-12-18).
+If a file is stuck in the fail-over path, fix the flow/GPU issue rather than
+raising the cap.
+
+To change the ceiling:
+
+```bash
+nomad-pack run packs/fileflows --name=fileflows -var cpu=8800   # ~4 cores
 ```
 
 ## Self-Healing
