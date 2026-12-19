@@ -57,6 +57,9 @@ job "[[ var "job_name" . ]]" {
         # blocks ALL file processing while the job stays green.
         image        = "[[ var "image" . ]]"
         force_pull   = [[ var "force_pull" . ]]
+        # resources.cpu is only a soft scheduling weight by default. Enforce
+        # it as a CFS quota so a software transcode cannot pin every core.
+        cpu_hard_limit = [[ var "cpu_hard_limit" . ]]
         ports        = ["http"]
         network_mode = "host"
 [[- if var "gpu_transcoding" . ]]
