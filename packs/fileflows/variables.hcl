@@ -35,7 +35,7 @@ variable "gpu_transcoding" {
 }
 
 variable "gpu_devices" {
-  description = "List of GPU device mappings to pass through (host:container format)"
+  description = "List of GPU device mappings to pass through (host:container format). Keep the Arc B580 at its native card1/renderD129 paths; the task creates card0/renderD128 symlinks for FileFlows' QSV probe."
   type        = list(string)
   default     = ["/dev/dri/card1:/dev/dri/card1", "/dev/dri/renderD129:/dev/dri/renderD129"]
 }

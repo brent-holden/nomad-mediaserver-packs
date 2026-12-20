@@ -23,6 +23,7 @@ This pack deploys [FileFlows](https://fileflows.com) to Nomad, with optional bac
 
 4. **GPU (Optional but recommended)** - For hardware transcoding with Intel Arc B580:
    - Ensure `/dev/dri/card1` and `/dev/dri/renderD129` exist on the host
+   - The pack keeps the Arc at its native `card1`/`renderD129` paths and creates `card0`/`renderD128` symlinks inside the container. FileFlows' QSV quality probe hardcodes `renderD128`; the symlink makes that probe use the Arc B580 without exposing the host's iGPU (`renderD128`) to FileFlows.
    - See the Unmanic pack's [GPU Driver Setup](../unmanic/README.md#gpu-driver-setup) for Intel media driver build instructions
 
 ## Usage
@@ -64,7 +65,7 @@ This pack creates up to 4 Nomad jobs:
 | `namespace` | Nomad namespace | `default` |
 | `image` | Container image (pinned numeric tag, never `:latest`) | `docker.io/revenz/fileflows:26.11` |
 | `gpu_transcoding` | Enable GPU passthrough and host driver mounts | `true` |
-| `gpu_devices` | GPU device mappings (host:container) | `card1`, `renderD129` |
+| `gpu_devices` | GPU device mappings (host:container) | `card1`, `renderD129` (native paths) |
 | `fileflows_uid` | UID for FileFlows user | `1002` |
 | `fileflows_gid` | GID for FileFlows group | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
@@ -134,6 +135,10 @@ To change the ceiling:
 ```bash
 nomad-pack run packs/fileflows --name=fileflows -var cpu=8800   # ~4 cores
 ```
+
+## GPU Concurrency
+
+The Arc B580's QSV/`xe` stack does not tolerate concurrent AV1 encodes; overlapping jobs can hang the GPU and trigger the flow's CPU failover branch. In FileFlows, set **Agents → Internal Agent → Edit → Runners → Runner Units** to `1` so only one file is processed at a time. This is an application-level setting stored in FileFlows' database, not a pack variable.
 
 ## Self-Healing
 

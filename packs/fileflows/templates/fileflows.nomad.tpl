@@ -64,6 +64,10 @@ job "[[ var "job_name" . ]]" {
         network_mode = "host"
 [[- if var "gpu_transcoding" . ]]
         devices      = [[ var "gpu_devices" . | toJson ]]
+        # FileFlows' QSV quality probe hardcodes renderD128. Keep the Arc at
+        # its native renderD129 path and symlink the name FileFlows expects.
+        entrypoint   = ["/bin/sh", "-c"]
+        args         = ["[ ! -e /dev/dri/renderD129 ] || ln -sf /dev/dri/renderD129 /dev/dri/renderD128; [ ! -e /dev/dri/card1 ] || ln -sf /dev/dri/card1 /dev/dri/card0; exec /app/docker-entrypoint.sh"]
 [[- end ]]
         volumes      = [
           "[[ var "temp_path" . ]]:/temp",
