@@ -14,7 +14,10 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 install -m 0755 "$SCRIPT_DIR/repair-overlay-links.sh" /usr/local/sbin/repair-overlay-links.sh
 install -m 0644 "$SCRIPT_DIR/systemd/overlay-link-repair.service" /etc/systemd/system/overlay-link-repair.service
 install -m 0644 "$SCRIPT_DIR/systemd/overlay-link-repair.timer" /etc/systemd/system/overlay-link-repair.timer
+install -d -m 0755 /etc/tmpfiles.d
+install -m 0644 "$SCRIPT_DIR/tmpfiles/overlay-support-cache.conf" /etc/tmpfiles.d/overlay-support-cache.conf
 
+systemd-tmpfiles --create /etc/tmpfiles.d/overlay-support-cache.conf
 systemctl daemon-reload
 systemctl enable --now overlay-link-repair.timer
 systemctl start overlay-link-repair.service
