@@ -1104,7 +1104,7 @@ nomad alloc logs -job plex-backup
 nomad plugin status cifs
 ```
 
-If CSI allocations fail with `readlink /var/lib/containers/storage/overlay/l/...: no such file or directory`, the Nomad client's containers/storage layer links are broken (seen after reboots with podman 6.2.0). Restore them on the affected host with `sudo scripts/repair-overlay-links.sh`, then `nomad job start` the CSI jobs. See [CSI plugin storage recovery](docs/csi-plugin-storage-recovery.md) for the full runbook.
+If CSI allocations fail with `readlink /var/lib/containers/storage/overlay/l/...: no such file or directory`, the Nomad client's containers/storage layer links are broken (seen after reboots with podman 6.2.0). Restore them on the affected host with `sudo scripts/repair-overlay-links.sh`, then `nomad job start` the CSI jobs. The `overlay-link-repair.timer` mitigation (installed via `sudo scripts/install-overlay-link-repair.sh`) runs this automatically at boot and every 5 minutes. See [CSI plugin storage recovery](docs/csi-plugin-storage-recovery.md) for the full runbook.
 
 ## Setup Script Reference
 

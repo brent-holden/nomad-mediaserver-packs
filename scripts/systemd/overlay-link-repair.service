@@ -1,0 +1,9 @@
+[Unit]
+Description=Repair containers/storage overlay layer links
+Documentation=https://github.com/brent-holden/nomad-mediaserver-packs/blob/main/docs/csi-plugin-storage-recovery.md
+After=local-fs.target
+ConditionPathIsDirectory=/var/lib/containers/storage/overlay
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/repair-overlay-links.sh
