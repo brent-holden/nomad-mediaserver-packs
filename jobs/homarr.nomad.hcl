@@ -49,11 +49,12 @@ job "homarr" {
       }
 
       config {
-        # Pinned to the April 2026 v1 build. The v2.17.1 (latest) migration
-        # fails on this v1 database with:
+        # WARNING: deploying this upgrades the live job to v2, whose migration
+        # fails on the existing v1 database with:
         #   integrationWidgetSupport[integrationKind] is not iterable
-        # See docs/csi-plugin-storage-recovery.md for the rollback details.
-        image = "ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9"
+        # The running job is intentionally kept on the April 2026 v1 build
+        # until the migration is tested on a copy of the homarr-config volume.
+        image = "ghcr.io/homarr-labs/homarr:latest"
         ports = ["http"]
       }
 
