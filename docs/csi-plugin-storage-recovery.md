@@ -190,6 +190,9 @@ migration failure, not storage. Actions taken:
   `/root/homarr-config-backup-20261225.tgz`.
 - Pinned the job to the previous working image by digest:
   `ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9`.
+- Captured the job in `jobs/homarr.nomad.hcl` (encryption key moved to the
+  `nomad/jobs/homarr` Nomad variable) and pinned the `packs/homarr` default
+  image to the same digest.
 - Verified HTTP 200 on port 7575.
 
 A proper v2 upgrade needs a deliberate migration path (likely via an
