@@ -60,6 +60,9 @@ job "[[ var "job_name" . ]]" {
     # Nomad retry while TimescaleDB finishes initializing on first boot.
 
     task "postgres" {
+      shutdown_delay = "10s"
+      kill_timeout   = "30s"
+
       driver = "podman"
 
       lifecycle {
@@ -112,6 +115,9 @@ EOH
     }
 
     task "redis" {
+      shutdown_delay = "10s"
+      kill_timeout   = "30s"
+
       driver = "podman"
 
       lifecycle {
@@ -143,6 +149,9 @@ EOH
     }
 
     task "tracearr" {
+      shutdown_delay = "10s"
+      kill_timeout   = "30s"
+
       driver = "podman"
 
       resources {
