@@ -31,6 +31,11 @@ existing v1 database with
 The live job is also defined in `jobs/homarr.nomad.hcl`, which reads the
 encryption key from the `nomad/jobs/homarr` Nomad variable.
 
+The update job writes the version to `nomad/jobs/homarr-version`, a separate
+variable, so it cannot overwrite the encryption key. Because the image is
+pinned and the template no longer includes the `DOCKER_IMAGE_VERSION` trigger,
+version updates do not restart Homarr; upgrades are deliberate.
+
 ## Usage
 
 The live job is defined in `jobs/homarr.nomad.hcl`:

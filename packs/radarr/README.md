@@ -134,7 +134,7 @@ The update job:
 1. Fetches the latest Radarr version from the Docker Hub tags API for `linuxserver/radarr`
 2. Stores the version in a Nomad variable at `nomad/jobs/radarr`
 
-Note: The update job tracks versions but does not automatically restart the service. The linuxserver/radarr image with `:latest` tag will pull new versions when the container restarts.
+The update job writes the new version to the Nomad variable, which changes the rendered `DOCKER_IMAGE_VERSION` environment variable and restarts the service. Because the template sets `force_pull = true`, the restart pulls the new `linuxserver/radarr:latest` image.
 
 ## Access
 

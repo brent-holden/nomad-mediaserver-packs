@@ -766,7 +766,7 @@ EOH
 }
 ```
 
-When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. Most service templates set `force_pull = true` in their Podman config, which ensures the container runtime pulls the image on restart rather than using a cached version. FileFlows exposes `force_pull` as a variable (default `false`) so restarts never upgrade it silently, and `seerr-reverse-proxy` does not set it. Most services use the `:latest` tag by default; FileFlows and Homarr are pinned to specific versions/digests.
+When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. Most service templates set `force_pull = true` in their Podman config, which ensures the container runtime pulls the image on restart rather than using a cached version. FileFlows exposes `force_pull` as a variable (default `false`) so restarts never upgrade it silently, and `seerr-reverse-proxy` does not set it. Most services use the `:latest` tag by default; FileFlows and Homarr are pinned to specific versions/digests, so their update jobs only record the available version and do not restart the service.
 
 ### Retry Policy
 

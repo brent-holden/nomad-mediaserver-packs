@@ -195,6 +195,10 @@ Upgrades are handled by `fileflows-update`:
 - With `auto_apply_update = true` it re-submits the running job spec with the new tag
   (recorded as a new Nomad job version, easy to roll back).
 
+Recording a version does not restart FileFlows: the template no longer includes
+the `DOCKER_IMAGE_VERSION` trigger, so the service only restarts when you
+redeploy.
+
 To roll back a bad upgrade:
 
 ```bash

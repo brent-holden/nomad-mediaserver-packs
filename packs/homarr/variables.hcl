@@ -124,7 +124,7 @@ variable "secret_encryption_key" {
 }
 
 variable "nomad_variable_path" {
-  description = "The Nomad variable path to store the version"
+  description = "The Nomad variable path to store the version. Kept separate from the encryption key in nomad/jobs/homarr so the update job cannot overwrite it."
   type        = string
-  default     = "nomad/jobs/homarr"
+  default     = "nomad/jobs/homarr-version"
 }
