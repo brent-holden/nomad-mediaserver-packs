@@ -23,9 +23,9 @@ variable "namespace" {
 }
 
 variable "image" {
-  description = "The container image to use for Homarr"
+  description = "The container image to use for Homarr. Pinned to the April 2026 v1 build because the v2.17.1 migration fails on the existing v1 database."
   type        = string
-  default     = "ghcr.io/homarr-labs/homarr:latest"
+  default     = "ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9"
 }
 
 variable "homarr_uid" {

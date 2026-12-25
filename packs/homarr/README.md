@@ -15,6 +15,22 @@ Homarr runs on port `7575` by default.
 
 See `variables.hcl` for all available configuration options.
 
+## Container image
+
+The default image is pinned to the April 2026 v1 build:
+
+```
+ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9
+```
+
+Do not switch to `latest` without testing the v1→v2 database migration on a
+copy of the `homarr-config` volume. The v2.17.1 migration fails on the
+existing v1 database with
+`integrationWidgetSupport[integrationKind] is not iterable`.
+
+The live job is also defined in `jobs/homarr.nomad.hcl`, which reads the
+encryption key from the `nomad/jobs/homarr` Nomad variable.
+
 ## Usage
 
 ```bash

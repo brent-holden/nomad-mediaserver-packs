@@ -60,9 +60,10 @@ restart policies. They are not part of the indefinite-retry policy.
   `ai-services`, `ai-deployment`, `nomad-mediaserver-infra`).
 - Live jobs: applied directly through the Nomad API on 2026-12-25.
 
-The `homarr` and `grampsweb` job definitions were not found in a source repo
-(the grampsweb file on disk is untracked), so their live policies are the only
-copy. Re-apply with the script below if they are ever re-registered.
+`homarr` is defined in `jobs/homarr.nomad.hcl`. The `grampsweb` job file on
+disk is untracked in `genealogist` (which has no git remote), so its live
+policy is the only copy. Re-apply with the script below if it is ever
+re-registered.
 
 ## Applying the policy to a job
 
