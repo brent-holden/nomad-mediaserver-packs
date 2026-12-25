@@ -12,7 +12,6 @@ This pack deploys [Plex Media Server](https://www.plex.tv/) to Nomad, with optio
 
 2. **Host Volumes** - Configure on your Nomad clients:
    - `plex-config` - Persistent configuration storage
-   - `plex-transcode` - Temporary transcoding files
 
 3. **CSI Volumes** - Configure storage:
    - `media-drive` - Your media library
@@ -41,13 +40,14 @@ nomad-pack run plex --registry=mediaserver -var cpu=8000 -var memory=8192
 
 ## Jobs Created
 
-This pack creates up to 3 Nomad jobs:
+This pack creates up to 4 Nomad jobs:
 
 | Job | Description | Controlled By |
 |-----|-------------|---------------|
 | `plex` | Main Plex Media Server service | Always created |
 | `plex-backup` | Periodic backup of Plex config | `enable_backup` |
 | `plex-update` | Periodic version check | `enable_update` |
+| `plex-restore` | On-demand restore of Plex config | `enable_restore` (default `false`) |
 
 ## Variables
 
@@ -61,16 +61,16 @@ This pack creates up to 3 Nomad jobs:
 | `namespace` | Nomad namespace | `default` |
 | `image` | Container image | `docker.io/plexinc/pms-docker:plexpass` |
 | `gpu_transcoding` | Enable GPU passthrough | `true` |
-| `gpu_devices` | GPU device mappings (host:container) | `card0`, `renderD128` |
+| `gpu_devices` | GPU device mappings (host:container) | `/dev/dri/igpu`, `/dev/dri/igpu-render`, `/dev/dri/arc-b580`, `/dev/dri/arc-b580-render` (the live deployment overrides this to `card0`, `renderD128`) |
 | `plex_uid` | UID for Plex user | `1002` |
 | `plex_gid` | GID for Plex group | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
 | `cpu` | CPU allocation (MHz) | `16000` |
-| `memory` | Memory allocation (MB) | `16384` |
+| `memory` | Memory allocation (MB) | `4096` |
 | `port` | Plex port | `32400` |
 | `media_volume_name` | CSI volume name | `media-drive` |
 | `config_volume_name` | Config host volume | `plex-config` |
-| `transcode_volume_name` | Transcode host volume | `plex-transcode` |
+| `enable_restore` | Enable the parameterized restore job | `false` |
 | `register_consul_service` | Register with Consul | `true` |
 | `consul_service_name` | Consul service name | `plex` |
 

@@ -25,13 +25,14 @@ nomad-pack run prowlarr --registry=mediaserver
 | `prowlarr` | Main Prowlarr service | Always created |
 | `prowlarr-backup` | Periodic backup of Prowlarr config | `enable_backup` |
 | `prowlarr-update` | Periodic version check | `enable_update` |
+| `prowlarr-restore` | On-demand restore of Prowlarr config | `enable_restore` (default `false`) |
 
 ## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `prowlarr_uid` | UID for Prowlarr process (PUID) | `1000` |
-| `prowlarr_gid` | GID for Prowlarr process (PGID) | `1000` |
+| `prowlarr_uid` | UID for Prowlarr process (PUID) | `1002` |
+| `prowlarr_gid` | GID for Prowlarr process (PGID) | `1001` |
 | `port` | Prowlarr web interface port | `9696` |
 
 ## Access

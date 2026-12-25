@@ -23,7 +23,6 @@ This pack deploys [FileFlows](https://fileflows.com) to Nomad, with optional bac
 
 4. **GPU (Optional but recommended)** - For hardware transcoding with Intel Arc B580:
    - Ensure `/dev/dri/card1` and `/dev/dri/renderD129` exist on the host
-   - The pack keeps the Arc at its native `card1`/`renderD129` paths and creates `card0`/`renderD128` symlinks inside the container. FileFlows' QSV quality probe hardcodes `renderD128`; the symlink makes that probe use the Arc B580 without exposing the host's iGPU (`renderD128`) to FileFlows.
    - See the Unmanic pack's [GPU Driver Setup](../unmanic/README.md#gpu-driver-setup) for Intel media driver build instructions
 
 ## Usage
@@ -44,13 +43,14 @@ nomad-pack run packs/fileflows -var cpu=8000 -var memory=8192
 
 ## Jobs Created
 
-This pack creates up to 4 Nomad jobs:
+This pack creates up to 5 Nomad jobs:
 
 | Job | Description | Controlled By |
 |-----|-------------|---------------|
 | `fileflows` | Main FileFlows service | Always created |
 | `fileflows-backup` | Periodic backup of config, database, flows, and plugins | `enable_backup` |
 | `fileflows-update` | Periodic version check from Docker Hub | `enable_update` |
+| `fileflows-health` | Periodic health check for broken processing | `enable_health` |
 | `fileflows-restore` | Parameterized restore job (dispatch manually) | `enable_restore` |
 
 ## Variables
@@ -63,9 +63,9 @@ This pack creates up to 4 Nomad jobs:
 | `datacenters` | Eligible datacenters | `["dc1"]` |
 | `region` | Nomad region | `global` |
 | `namespace` | Nomad namespace | `default` |
-| `image` | Container image (pinned numeric tag, never `:latest`) | `docker.io/revenz/fileflows:26.11` |
+| `image` | Container image (pinned numeric tag, never `:latest`) | `docker.io/revenz/fileflows:26.12` |
 | `gpu_transcoding` | Enable GPU passthrough and host driver mounts | `true` |
-| `gpu_devices` | GPU device mappings (host:container) | `card1`, `renderD129` (native paths) |
+| `gpu_devices` | GPU device mappings (host:container) | `card1`, `renderD129` |
 | `fileflows_uid` | UID for FileFlows user | `1002` |
 | `fileflows_gid` | GID for FileFlows group | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
@@ -78,6 +78,17 @@ This pack creates up to 4 Nomad jobs:
 | `temp_path` | Host path for processing cache | `/var/cache/fileflows` |
 | `register_consul_service` | Register with Consul | `true` |
 | `consul_service_name` | Consul service name | `fileflows` |
+| `node_hostnames` | Hostnames allowed for placement | `["polaris.lan.eventide.network"]` |
+
+### Health Check Configuration
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `enable_health` | Enable the health check job | `true` |
+| `health_cron_schedule` | Health check schedule | `0 3,7,11,15,19,23 * * *` (every 4h starting at 03:00) |
+| `health_expected_libraries` | Libraries expected to stay enabled | `["TV", "Movies"]` |
+| `health_stale_hours` | Hours of queue inactivity before alerting | `48` |
+| `health_webhook_url` | Webhook POSTed on failure (empty = fail the job only) | `""` |
 
 ### Backup Configuration
 
@@ -136,9 +147,32 @@ To change the ceiling:
 nomad-pack run packs/fileflows --name=fileflows -var cpu=8800   # ~4 cores
 ```
 
-## GPU Concurrency
+## Output Size Guard
 
-The Arc B580's QSV/`xe` stack does not tolerate concurrent AV1 encodes; overlapping jobs can hang the GPU and trigger the flow's CPU failover branch. In FileFlows, set **Agents → Internal Agent → Edit → Runners → Runner Units** to `1` so only one file is processed at a time. This is an application-level setting stored in FileFlows' database, not a pack variable.
+The AV1 flows are VMAF-targeted, and on grainy or already-compressed sources the
+encoder can exhaust its quality search without reaching the VMAF target — then keep
+the result anyway. `MaxSizePercent` does not prevent this. Observed before the guard:
+V for Vendetta 70.6 GB → 165.6 GB, Interstellar 70.9 GB → 372.2 GB (24 files grew,
+~1.16 TB wasted).
+
+Both enabled flows (`Optimize Movie AV1/AAC`, `Optimize TV AV1/AAC`) therefore route
+every executor output through a **File Size Compare** node before `Safe Replace`:
+
+- **smaller / same size** → `Safe Replace` (normal atomic replace)
+- **larger than the original on disk** → `Delete` the working file, then
+  `Original File` to point the library entry back at the untouched original
+
+The original is never replaced by a larger file and the oversized temp output is
+deleted. The file is marked processed (not failed), so it is not re-encoded in a
+loop. This applies to both the primary `av1_qsv` executor and the CPU fail-over
+executor, which share the same guard.
+
+The same guard was also added to the disabled `Optimize Movie HEVC/AAC`,
+`Optimize TV HEVC/AAC`, `Optimize To AV1`, and `Optimize To HEVC` flows (those use
+the built-in `Replace Original` node instead of `Safe Replace`).
+
+Flow definitions live in FileFlows' database, not in this pack; the guard was wired
+into the flow records directly (backup JSONs in `/tmp/ff-backup` on the editing host).
 
 ## Self-Healing
 
@@ -146,7 +180,7 @@ The Consul health check includes a `check_restart` policy: if the web UI fails 5
 
 ## Image Pinning — important
 
-The service job runs a **pinned numeric image tag** (default `26.11`) with `force_pull = false`.
+The service job runs a **pinned numeric image tag** (default `26.12`) with `force_pull = false`.
 Never switch this to `:latest`: every restart would then silently upgrade FileFlows, and each
 upgrade re-runs every enabled DockerMod install script — one failed mod (e.g. a package removed
 from Ubuntu repos) blocks **all** file processing while the Nomad job stays green.
@@ -176,7 +210,7 @@ processes — for as long as the Nomad job looks perfectly healthy. It also auto
 libraries after repeated failures. This happened in Nov 2026 (comskip + Neofetch mods) and
 silently killed processing for months.
 
-`fileflows-health` (default schedule `0 3,7,11,15,19,23 * * *` — every 4h, staggered off the 2am backup / 3am update window) detects all three signatures:
+`fileflows-health` (default schedule `0 3,7,11,15,19,23 * * *` — every 4h starting at 03:00) detects all three signatures:
 
 1. `DockerMod '...' not installed` rejections in the live allocation logs (after the agent's
    last registration — a short burst during startup is normal)

@@ -17,7 +17,7 @@ This pack deploys [Unmanic](https://github.com/Unmanic/unmanic) to Nomad, with o
    - `backup-drive` - Backup storage (if `enable_backup=true`)
 
 4. **GPU (Optional but recommended)** - For hardware transcoding with Intel Arc B580:
-   - Ensure `/dev/dri/card1` and `/dev/dri/renderD129` exist on the host
+   - Ensure the `/dev/dri/arc-b580` and `/dev/dri/arc-b580-render` udev symlinks exist on the host
    - See [GPU Driver Setup](#gpu-driver-setup) below
 
 ## GPU Driver Setup
@@ -152,16 +152,17 @@ This pack creates up to 4 Nomad jobs:
 | `namespace` | Nomad namespace | `default` |
 | `image` | Container image | `docker.io/josh5/unmanic:latest` |
 | `gpu_transcoding` | Enable GPU passthrough and host driver mounts | `true` |
-| `gpu_devices` | GPU device mappings (host:container) | `card1`, `renderD129` |
+| `gpu_devices` | GPU device mappings (host:container) | `/dev/dri/arc-b580`, `/dev/dri/arc-b580-render` |
 | `unmanic_uid` | UID for Unmanic user | `1002` |
 | `unmanic_gid` | GID for Unmanic group | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
 | `cpu` | CPU allocation (MHz) | `4000` |
-| `memory` | Memory allocation (MB) | `4096` |
+| `memory` | Memory allocation (MB) | `32768` |
 | `port` | Unmanic web UI port | `8888` |
 | `media_volume_name` | CSI volume name | `media-drive` |
 | `config_volume_name` | Config host volume | `unmanic-config` |
-| `cache_path` | Host path for encoding cache | `/tmp/unmanic` |
+| `cache_path` | Host path for encoding cache (used when `use_tmpfs_cache=false`) | `/var/cache/unmanic` |
+| `use_tmpfs_cache` | Use tmpfs for the transcode cache instead of a host bind mount | `true` |
 | `register_consul_service` | Register with Consul | `true` |
 | `consul_service_name` | Consul service name | `unmanic` |
 

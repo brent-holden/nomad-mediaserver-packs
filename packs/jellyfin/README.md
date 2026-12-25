@@ -6,7 +6,6 @@ This pack deploys [Jellyfin](https://jellyfin.org/) to Nomad, with optional back
 
 1. **Host Volumes** - Configure on your Nomad clients:
    - `jellyfin-config` - Persistent configuration storage
-   - `jellyfin-cache` - Cache storage for transcoding
 
 2. **CSI Volumes** - Configure storage:
    - `media-drive` - Your media library
@@ -55,7 +54,9 @@ This pack creates up to 3 Nomad jobs:
 | `namespace` | Nomad namespace | `default` |
 | `image` | Container image | `docker.io/jellyfin/jellyfin:latest` |
 | `gpu_transcoding` | Enable GPU passthrough | `true` |
-| `gpu_devices` | GPU device mappings (host:container) | `/dev/dri` (all) |
+| `gpu_devices` | GPU device mappings (host:container) | `/dev/dri:/dev/dri` |
+| `jellyfin_uid` | UID for Jellyfin process | `1002` |
+| `jellyfin_gid` | GID for Jellyfin process | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
 | `cpu` | CPU allocation (MHz) | `16000` |
 | `memory` | Memory allocation (MB) | `16384` |
@@ -63,7 +64,6 @@ This pack creates up to 3 Nomad jobs:
 | `discovery_port` | Discovery port | `7359` |
 | `media_volume_name` | CSI volume name | `media-drive` |
 | `config_volume_name` | Config host volume | `jellyfin-config` |
-| `cache_volume_name` | Cache host volume | `jellyfin-cache` |
 | `register_consul_service` | Register with Consul | `true` |
 | `consul_service_name` | Consul service name | `jellyfin` |
 

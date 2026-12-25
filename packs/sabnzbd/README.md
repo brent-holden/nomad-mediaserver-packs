@@ -34,13 +34,14 @@ nomad-pack run sabnzbd --registry=mediaserver
 | `sabnzbd` | Main SABnzbd service | Always created |
 | `sabnzbd-backup` | Periodic backup of SABnzbd config | `enable_backup` |
 | `sabnzbd-update` | Periodic version check | `enable_update` |
+| `sabnzbd-restore` | On-demand restore of SABnzbd config | `enable_restore` (default `false`) |
 
 ## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `sabnzbd_uid` | UID for SABnzbd process (PUID) | `1000` |
-| `sabnzbd_gid` | GID for SABnzbd process (PGID) | `1000` |
+| `sabnzbd_uid` | UID for SABnzbd process (PUID) | `1002` |
+| `sabnzbd_gid` | GID for SABnzbd process (PGID) | `1001` |
 | `port` | SABnzbd web interface port | `8080` |
 | `cpu` | CPU allocation (MHz) | `1000` |
 | `memory` | Memory allocation (MB) | `2048` |

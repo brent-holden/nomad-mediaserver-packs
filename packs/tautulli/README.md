@@ -25,13 +25,14 @@ nomad-pack run tautulli --registry=mediaserver
 | `tautulli` | Main Tautulli service | Always created |
 | `tautulli-backup` | Periodic backup of Tautulli config | `enable_backup` |
 | `tautulli-update` | Periodic version check | `enable_update` |
+| `tautulli-restore` | On-demand restore of Tautulli config | `enable_restore` (default `false`) |
 
 ## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `tautulli_uid` | UID for Tautulli process (PUID) | `1000` |
-| `tautulli_gid` | GID for Tautulli process (PGID) | `1000` |
+| `tautulli_uid` | UID for Tautulli process (PUID) | `1002` |
+| `tautulli_gid` | GID for Tautulli process (PGID) | `1001` |
 | `port` | Tautulli web interface port | `8181` |
 
 ## Access

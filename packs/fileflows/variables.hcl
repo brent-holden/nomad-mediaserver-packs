@@ -25,7 +25,7 @@ variable "namespace" {
 variable "image" {
   description = "The container image to use for FileFlows (pin to a numeric tag, e.g. 26.10 - never :latest, upgrades must be deliberate)"
   type        = string
-  default     = "docker.io/revenz/fileflows:26.11"
+  default     = "docker.io/revenz/fileflows:26.12"
 }
 
 variable "gpu_transcoding" {
@@ -190,7 +190,7 @@ variable "enable_health" {
 }
 
 variable "health_cron_schedule" {
-  description = "Cron schedule for the health job. Staggered every 4h starting at 3am (3,7,11,15,19,23) so overnight checks don't cluster with the 2am backup and 3am update jobs during the storage-maintenance window."
+  description = "Cron schedule for the health job: every 4h starting at 03:00 (3,7,11,15,19,23)."
   type        = string
   default     = "0 3,7,11,15,19,23 * * *"
 }

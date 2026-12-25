@@ -25,14 +25,16 @@ nomad-pack run seerr --registry=mediaserver
 | `seerr` | Main Seerr service | Always created |
 | `seerr-backup` | Periodic backup of Seerr config | `enable_backup` |
 | `seerr-update` | Periodic version check | `enable_update` |
+| `seerr-restore` | On-demand restore of Seerr config | `enable_restore` (default `false`) |
 
 ## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `seerr_uid` | UID for Seerr process | `1002` |
-| `seerr_gid` | GID for Seerr process | `1001` |
 | `port` | Seerr web interface port | `5055` |
+
+`seerr_uid` and `seerr_gid` exist in `variables.hcl` but are not passed to the
+container (the Seerr image does not consume PUID/PGID), so they have no effect.
 
 ## Access
 

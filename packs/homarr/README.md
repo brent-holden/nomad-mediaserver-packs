@@ -33,6 +33,20 @@ encryption key from the `nomad/jobs/homarr` Nomad variable.
 
 ## Usage
 
+The live job is defined in `jobs/homarr.nomad.hcl`:
+
 ```bash
-nomad-pack run packs/homarr
+nomad job run jobs/homarr.nomad.hcl
 ```
+
+It reads the encryption key from the `nomad/jobs/homarr` Nomad variable.
+
+Alternatively, deploy the pack (which also creates the backup and update jobs
+by default):
+
+```bash
+nomad-pack run packs/homarr --var secret_encryption_key=<64-char-hex>
+```
+
+Pass `-var enable_backup=false -var enable_update=false` to deploy only the
+main service.

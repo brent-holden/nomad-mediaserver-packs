@@ -4,12 +4,15 @@ Nomad Pack templates for deploying media servers and related services to HashiCo
 
 ## Features
 
-Each pack includes:
+Most packs include:
 
 - **Main service** - Media server with GPU transcoding support
 - **Backup job** - Periodic backup of configuration to network storage
 - **Update job** - Periodic version check and Nomad variable updates
 - **Restore job** - On-demand restore from backups
+
+Exceptions: `doplarr` and `seerr-reverse-proxy` deploy only the main service;
+`homarr` and `jellyfin` do not include restore jobs.
 
 ## Available Packs
 
@@ -27,7 +30,7 @@ Each pack includes:
 | `tautulli` | Tautulli - Plex monitoring and statistics | 8181 |
 | `sabnzbd` | SABnzbd - Usenet download client | 8080 |
 | `unmanic` | Unmanic - Library optimizer for automatic media transcoding | 8888 |
-| `doplarr` | Doplarr - Discord/Slack bot for requesting media through *arr backends | 3000 (Slack) |
+| `doplarr` | Doplarr - Discord/Slack bot for requesting media through *arr backends | N/A (no inbound port) |
 | `fileflows` | FileFlows - Automated file processing with visual workflow pipelines, pinned image + health monitoring | 5000 |
 | `tracearr` | Tracearr - Plex/Jellyfin/Emby monitoring with account sharing detection | 3005 |
 | `questarr` | Questarr - Game library manager with discovery, tracking, and automated downloads | 5050 |
@@ -350,8 +353,8 @@ All packs default to the same UID (1002) and GID (1001) for consistent file perm
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `seerr_uid` | UID for Seerr process | `1002` |
-| `seerr_gid` | GID for Seerr process | `1001` |
+| `seerr_uid` | UID for Seerr process (defined but not passed to the container) | `1002` |
+| `seerr_gid` | GID for Seerr process (defined but not passed to the container) | `1001` |
 | `port` | Seerr web interface port | `5055` |
 | `image` | Container image | `docker.io/seerr/seerr:latest` |
 
@@ -519,6 +522,10 @@ nomad alloc logs -job doplarr
 | `csi_volume_password` | Password for CIFS/SMB auth | `""` |
 | `media_volume_source` | CIFS/SMB path for media | `//10.100.0.1/media` |
 | `backup_volume_source` | CIFS/SMB path for backups | `//10.100.0.1/backups` |
+
+**Note:** These CSI volume variables are defined in `variables.hcl` for forward
+compatibility but are not currently referenced by the pack templates. Create
+CSI volumes separately (for example with `setup.sh` or `nomad volume create`).
 
 ## Deployment Examples
 
@@ -702,6 +709,9 @@ Each pack creates multiple Nomad jobs following the naming convention `{service}
 | `homarr-backup` | batch/periodic | Daily backup (if enabled) |
 | `homarr-update` | batch/periodic | Daily version check (if enabled) |
 
+The currently deployed `homarr` job runs from `jobs/homarr.nomad.hcl` (without
+the backup/update jobs); the pack is an alternative deployment path.
+
 ### Doplarr Pack
 
 | Job | Type | Description |
@@ -710,7 +720,7 @@ Each pack creates multiple Nomad jobs following the naming convention `{service}
 
 ## Automatic Updates
 
-Each pack includes an optional update job that periodically checks for new container versions and stores the latest version in a Nomad variable. This allows the main service job to reference `{{ with nomadVar }}` for automated updates.
+Most packs include an optional update job that periodically checks for new container versions and stores the latest version in a Nomad variable. `doplarr` and `seerr-reverse-proxy` do not have update jobs. This allows the main service job to reference `{{ with nomadVar }}` for automated updates.
 
 ### How Updates Work
 
@@ -727,24 +737,24 @@ The update jobs detect the latest stable version by querying Docker Hub and filt
 |---------|-------|-----------------|---------|
 | Plex | Official Plex API | N/A | Uses plex.tv API directly |
 | Jellyfin | linuxserver/jellyfin | `X.X.X` | `10.10.3` |
-| Radarr | linuxserver/radarr | `X.X.X` | `6.0.4` |
-| Sonarr | linuxserver/sonarr | `X.X.X.X` | `4.0.11.2680` |
+| Radarr | linuxserver/radarr | `X.X.X` | `7.1.2` |
+| Sonarr | linuxserver/sonarr | `X.X.X` | `4.0.20` |
 | Lidarr | linuxserver/lidarr | `X.X.X.X` | `2.7.1.4417` |
-| Prowlarr | linuxserver/prowlarr | `X.X.X.X` | `1.28.2.4885` |
-| Seerr | GitHub releases (seerr-team/seerr) | `X.X.X` | `1.0.0` |
+| Prowlarr | linuxserver/prowlarr | `X.X.X` | `3.2.1` |
+| Seerr | GitHub releases (seerr-team/seerr) | `vX.X.X` | `v3.5.2` |
 | Tautulli | linuxserver/tautulli | `X.X.X` | `2.15.0` |
 | SABnzbd | linuxserver/sabnzbd | `X.X.X` | `4.4.1` |
 | Unmanic | josh5/unmanic | `X.X.X` | `0.2.6` |
-| FileFlows | revenz/fileflows | `YY.MM` or `YY.MM.N` | `26.04` |
-| Tracearr | GitHub releases (connorgallopo/Tracearr) | `vX.X.X` | `v3.1.1` |
-| Homarr | GitHub releases (homarr-labs/homarr) | `X.X.X` | `1.0.0` |
-| Questarr | GitHub releases (Doezer/Questarr) | `vX.X.X` | `v1.5.0` |
+| FileFlows | revenz/fileflows | `YY.MM` or `YY.MM.N` | `26.12` |
+| Tracearr | GitHub releases (connorgallopo/Tracearr) | `vX.X.X` | `v3.4.0` |
+| Homarr | GitHub releases (homarr-labs/homarr) | `X.X.X` | `1.0.0` (pinned v1 digest) |
+| Questarr | GitHub releases (Doezer/Questarr) | `vX.X.X` | `v1.7.3` |
 
 **Note:** Plex uses the official Plex API at `plex.tv` to get the latest version, not the linuxserver container image.
 
 ### How Automatic Restarts Work
 
-All service templates include a `DOCKER_IMAGE_VERSION` environment variable that reads from the Nomad variable:
+Service templates with update jobs include a `DOCKER_IMAGE_VERSION` environment variable that reads from the Nomad variable (the `doplarr` and `seerr-reverse-proxy` packs have no update job):
 
 ```hcl
 template {
@@ -756,7 +766,7 @@ EOH
 }
 ```
 
-When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. All service templates include `force_pull = true` in their Podman config, which ensures the container runtime always pulls the latest image on restart rather than using a cached version. The services use the `:latest` tag by default, so the version variable acts as a trigger for the restart rather than specifying the exact image tag.
+When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. Most service templates set `force_pull = true` in their Podman config, which ensures the container runtime pulls the image on restart rather than using a cached version. FileFlows exposes `force_pull` as a variable (default `false`) so restarts never upgrade it silently, and `seerr-reverse-proxy` does not set it. Most services use the `:latest` tag by default; FileFlows and Homarr are pinned to specific versions/digests.
 
 ### Retry Policy
 

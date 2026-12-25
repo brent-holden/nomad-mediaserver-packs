@@ -32,13 +32,14 @@ nomad-pack run sonarr --registry=mediaserver
 | `sonarr` | Main Sonarr service | Always created |
 | `sonarr-backup` | Periodic backup of Sonarr config | `enable_backup` |
 | `sonarr-update` | Periodic version check | `enable_update` |
+| `sonarr-restore` | On-demand restore of Sonarr config | `enable_restore` (default `false`) |
 
 ## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `sonarr_uid` | UID for Sonarr process (PUID) | `1000` |
-| `sonarr_gid` | GID for Sonarr process (PGID) | `1000` |
+| `sonarr_uid` | UID for Sonarr process (PUID) | `1002` |
+| `sonarr_gid` | GID for Sonarr process (PGID) | `1001` |
 | `port` | Sonarr web interface port | `8989` |
 
 ## Access

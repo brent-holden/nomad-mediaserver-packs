@@ -32,13 +32,14 @@ nomad-pack run lidarr --registry=mediaserver
 | `lidarr` | Main Lidarr service | Always created |
 | `lidarr-backup` | Periodic backup of Lidarr config | `enable_backup` |
 | `lidarr-update` | Periodic version check | `enable_update` |
+| `lidarr-restore` | On-demand restore of Lidarr config | `enable_restore` (default `false`) |
 
 ## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `lidarr_uid` | UID for Lidarr process (PUID) | `1000` |
-| `lidarr_gid` | GID for Lidarr process (PGID) | `1000` |
+| `lidarr_uid` | UID for Lidarr process (PUID) | `1002` |
+| `lidarr_gid` | GID for Lidarr process (PGID) | `1001` |
 | `port` | Lidarr web interface port | `8686` |
 
 ## Access

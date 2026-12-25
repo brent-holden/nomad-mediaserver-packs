@@ -71,13 +71,14 @@ nomad-pack run radarr --registry=mediaserver -var cpu=1000 -var memory=2048
 
 ## Jobs Created
 
-This pack creates up to 3 Nomad jobs:
+This pack creates up to 4 Nomad jobs:
 
 | Job | Description | Controlled By |
 |-----|-------------|---------------|
 | `radarr` | Main Radarr service | Always created |
 | `radarr-backup` | Periodic backup of Radarr config | `enable_backup` |
 | `radarr-update` | Periodic version check | `enable_update` |
+| `radarr-restore` | On-demand restore of Radarr config | `enable_restore` (default `false`) |
 
 ## Variables
 
@@ -90,8 +91,8 @@ This pack creates up to 3 Nomad jobs:
 | `region` | Nomad region | `global` |
 | `namespace` | Nomad namespace | `default` |
 | `image` | Container image | `docker.io/linuxserver/radarr:latest` |
-| `radarr_uid` | UID for Radarr user (PUID) | `1000` |
-| `radarr_gid` | GID for Radarr group (PGID) | `1000` |
+| `radarr_uid` | UID for Radarr user (PUID) | `1002` |
+| `radarr_gid` | GID for Radarr group (PGID) | `1001` |
 | `timezone` | Container timezone | `America/New_York` |
 | `cpu` | CPU allocation (MHz) | `500` |
 | `memory` | Memory allocation (MB) | `1024` |
@@ -130,7 +131,7 @@ Backups are stored in `/backups/radarr/YYYY-MM-DD/` and old backups are automati
 ## Update Strategy
 
 The update job:
-1. Fetches the latest Radarr version from GitHub releases API
+1. Fetches the latest Radarr version from the Docker Hub tags API for `linuxserver/radarr`
 2. Stores the version in a Nomad variable at `nomad/jobs/radarr`
 
 Note: The update job tracks versions but does not automatically restart the service. The linuxserver/radarr image with `:latest` tag will pull new versions when the container restarts.
