@@ -49,11 +49,9 @@ job "homarr" {
       }
 
       config {
-        # WARNING: deploying this upgrades the live job to v2, whose migration
-        # fails on the existing v1 database with:
-        #   integrationWidgetSupport[integrationKind] is not iterable
-        # The running job is intentionally kept on the April 2026 v1 build
-        # until the migration is tested on a copy of the homarr-config volume.
+        # v2.17.1. The v1->v2 migration required deleting the nine legacy
+        # integration rows that v2 no longer supports (see packs/homarr
+        # README); this was done on 2026-12-25 before deploying.
         image = "ghcr.io/homarr-labs/homarr:latest"
         ports = ["http"]
       }
