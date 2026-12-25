@@ -196,11 +196,12 @@ migration failure, not storage. Actions taken:
 - Verified HTTP 200 on port 7575.
 
 The pack and job definitions now use `ghcr.io/homarr-labs/homarr:latest` per
-the "latest unless pinning is required" policy. The live job remains on the
-April 2026 v1 build until the v2 migration is validated; redeploying
-`jobs/homarr.nomad.hcl` will trigger the failing migration. A proper v2
-upgrade needs a deliberate migration path (likely via an intermediate v1
-release). Test on a copy of the DB before deploying `latest`.
+the "latest unless pinning is required" policy. On 2026-12-25 the live job
+was migrated to v2.17.1 by deleting the nine legacy integration rows that
+v2 no longer supports, then redeploying `jobs/homarr.nomad.hcl`. The
+pre-migration backup is `/root/homarr-config-backup-20261225-premigration-live.tgz`
+on polaris. The v2 instance serves HTTP 200 with the original user, board,
+and items intact.
 
 ## SMB driver upgrade (2026-12-25)
 

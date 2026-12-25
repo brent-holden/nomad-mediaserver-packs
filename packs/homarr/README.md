@@ -22,11 +22,35 @@ the current image. The update job records the latest version in
 `nomad/jobs/homarr-version`, a separate variable from the encryption key in
 `nomad/jobs/homarr`, so it cannot overwrite the key.
 
-**Upgrade warning:** the v2.17.1 migration fails on a v1 database with
-`integrationWidgetSupport[integrationKind] is not iterable`. Test the migration
-on a copy of the `homarr-config` volume before deploying `latest` to an
-existing v1 installation. The currently running job is kept on the April 2026
-v1 build until that migration is validated.
+## Migrating from v1 to v2
+
+The v2.17.1 migration fails on a v1 database that still contains the legacy
+integration kinds removed in v2 (`github`, `dockerHub`, `gitlab`, `npm`,
+`codeberg`, `linuxServerIO`, `gitHubContainerRegistry`, `quay`, `searchCh`):
+
+```
+Migration failed TypeError: integrationWidgetSupport[integrationKind] is not iterable
+```
+
+Before deploying v2 to an existing v1 volume:
+
+1. Back up the `homarr-config` volume.
+2. Stop the homarr job.
+3. Delete the unsupported rows from the `integration` table in
+   `db/db.sqlite` (they have no references in v2):
+
+   ```sql
+   DELETE FROM integration WHERE kind IN (
+     'github', 'dockerHub', 'gitlab', 'npm', 'codeberg',
+     'linuxServerIO', 'gitHubContainerRegistry', 'quay', 'searchCh'
+   );
+   ```
+
+4. Deploy the job; v2 runs the migration and starts normally.
+
+This was performed on the live volume on 2026-12-25 (backup:
+`/root/homarr-config-backup-20261225-premigration-live.tgz` on polaris). The
+live job now runs v2.17.1.
 
 The live job is defined in `jobs/homarr.nomad.hcl`, which reads the encryption
 key from the `nomad/jobs/homarr` Nomad variable. The job file uses `latest`;
