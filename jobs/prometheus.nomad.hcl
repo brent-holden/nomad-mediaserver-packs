@@ -4,7 +4,21 @@ job "prometheus" {
   namespace   = "default"
   type        = "service"
 
+  update {
+    progress_deadline = "87600h"
+  }
+
   group "prometheus" {
+    restart {
+      attempts = 0
+      mode     = "fail"
+    }
+
+    reschedule {
+      delay          = "60s"
+      delay_function = "constant"
+      unlimited      = true
+    }
     count = 1
 
     volume "prometheus-config" {

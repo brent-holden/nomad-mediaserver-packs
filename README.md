@@ -758,6 +758,12 @@ EOH
 
 When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. All service templates include `force_pull = true` in their Podman config, which ensures the container runtime always pulls the latest image on restart rather than using a cached version. The services use the `:latest` tag by default, so the version variable acts as a trigger for the restart rather than specifying the exact image tag.
 
+### Retry Policy
+
+Service jobs retry indefinitely with a 60-second pause when a dependency (router, NAS, another service) is unavailable at boot: task-level restarts are disabled, and the group reschedules a new allocation every 60s (`delay_function = "constant"`, `unlimited = true`). A 10-year `progress_deadline` keeps the deployment from failing after the default 10 minutes. System jobs use `restart { attempts = 1, interval = "60s", delay = "60s", mode = "delay" }` (Nomad adds up to 25% jitter). CSI plugin jobs retry every 10s. Batch/periodic jobs keep their normal schedules.
+
+The policy is in the pack templates. For jobs deployed from other repos, use `scripts/apply-retry-policy.py`; see [Retry policy](docs/retry-policy.md).
+
 ### Checking Current Version
 
 ```bash

@@ -14,11 +14,22 @@ job "[[ var "job_name" . ]]" {
     max_parallel      = 1
     min_healthy_time  = "10s"
     healthy_deadline  = "5m"
-    progress_deadline = "10m"
+    progress_deadline = "87600h"
     auto_revert       = true
   }
 
   group "fileflows" {
+    restart {
+      attempts = 0
+      mode     = "fail"
+    }
+
+    reschedule {
+      delay          = "60s"
+      delay_function = "constant"
+      unlimited      = true
+    }
+
     count = 1
 
     volume "media-drive" {
