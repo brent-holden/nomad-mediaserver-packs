@@ -57,7 +57,7 @@ restart policies. They are not part of the indefinite-retry policy.
 - Pack-managed services: the `restart`, `reschedule`, and `update` blocks in
   `packs/*/templates/*.nomad.tpl`.
 - Non-pack jobs: updated in their source repos (`homelab-infra`,
-  `ai-services`, `ai-deployment`, `genealogist`, `nomad-mediaserver-infra`).
+  `ai-services`, `ai-deployment`, `nomad-mediaserver-infra`).
 - Live jobs: applied directly through the Nomad API on 2026-12-25.
 
 The `homarr` and `grampsweb` job definitions were not found in a source repo
