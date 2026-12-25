@@ -4,7 +4,22 @@ job "[[ var "job_name" . ]]" {
   namespace   = "[[ var "namespace" . ]]"
   type        = "service"
 
+  update {
+    progress_deadline = "87600h"
+  }
+
   group "jellyfin" {
+    restart {
+      attempts = 0
+      mode     = "fail"
+    }
+
+    reschedule {
+      delay          = "60s"
+      delay_function = "constant"
+      unlimited      = true
+    }
+
     count = 1
 
     volume "media-drive" {

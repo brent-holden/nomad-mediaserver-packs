@@ -4,7 +4,22 @@ job "[[ var "job_name" . ]]" {
   namespace   = "[[ var "namespace" . ]]"
   type        = "service"
 
+  update {
+    progress_deadline = "87600h"
+  }
+
   group "tracearr" {
+    restart {
+      attempts = 0
+      mode     = "fail"
+    }
+
+    reschedule {
+      delay          = "60s"
+      delay_function = "constant"
+      unlimited      = true
+    }
+
     count = 1
 
     volume "tracearr-config" {
@@ -43,12 +58,6 @@ job "[[ var "job_name" . ]]" {
 
     # Tracearr exits if the database isn't accepting connections yet; let
     # Nomad retry while TimescaleDB finishes initializing on first boot.
-    restart {
-      attempts = 10
-      interval = "10m"
-      delay    = "15s"
-      mode     = "delay"
-    }
 
     task "postgres" {
       driver = "podman"
