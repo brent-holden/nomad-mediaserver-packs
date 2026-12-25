@@ -113,14 +113,36 @@ After the repair, `radarr`, `grampsweb`, and `fileflows` allocations using
 the `media-drive` CSI volume were running, and every image referenced by a
 registered Nomad job passed `podman image inspect` on both hosts.
 
+## Mitigation installed (2026-12-25)
+
+Both Nomad clients now run a systemd timer that repairs links at boot and
+every 5 minutes:
+
+- `scripts/systemd/overlay-link-repair.service` — oneshot running
+  `/usr/local/sbin/repair-overlay-links.sh`.
+- `scripts/systemd/overlay-link-repair.timer` — `OnBootSec=2min`,
+  `OnUnitActiveSec=5min`.
+- `scripts/install-overlay-link-repair.sh` — installs and enables both on a
+  host (`sudo ./scripts/install-overlay-link-repair.sh`).
+
+Verify with:
+
+```bash
+systemctl status overlay-link-repair.timer
+journalctl -u overlay-link-repair.service -n 5
+```
+
+The timer also heals link loss from image removal. On 2026-12-25, `podman rmi`
+of the termix image removed 322 `l/` symlinks still referenced by other
+images; the repair restored them (`restored=322 already_ok=18 problems=0`).
+
 ## Prevention / follow-up
 
 The `l/` wipe can recur on the next boot if the overlay support check errors.
 Until a podman/containers-storage build with link self-healing is available:
 
-1. Run `scripts/repair-overlay-links.sh` after boot (systemd oneshot ordered
-   after `podman.service`/`nomad.service`, or a periodic timer). It is
-   idempotent and cheap.
+1. Keep the `overlay-link-repair.timer` mitigation enabled on every Nomad
+   client. It is idempotent and cheap.
 2. Alert if `find /var/lib/containers/storage/overlay -mindepth 2 -maxdepth 2
    -name link | wc -l` is much larger than
    `ls /var/lib/containers/storage/overlay/l | wc -l`.
@@ -129,3 +151,26 @@ Until a podman/containers-storage build with link self-healing is available:
 
 An upstream fix belongs in containers/storage: v1.65.1 should restore the
 `recreateSymlinks()` recovery that v1.59 had.
+
+## Related: homarr v2 migration failure (2026-12-25)
+
+While auditing all services, homarr was crash-looping on the `latest`
+(v2.17.1, 2026-12-19) image with:
+
+```
+Migration failed TypeError: integrationWidgetSupport[integrationKind] is not iterable
+ERROR: DB migrations failed, aborting startup
+```
+
+The data volume was last used by an April 2026 v1 build, so this is a v1→v2
+migration failure, not storage. Actions taken:
+
+- Backed up the `homarr-config` host volume on polaris to
+  `/root/homarr-config-backup-20261225.tgz`.
+- Pinned the job to the previous working image by digest:
+  `ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9`.
+- Verified HTTP 200 on port 7575.
+
+A proper v2 upgrade needs a deliberate migration path (likely via an
+intermediate v1 release). Do not move the job back to `latest` without testing
+the migration on a copy of the DB.
