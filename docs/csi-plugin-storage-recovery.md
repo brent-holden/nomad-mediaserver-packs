@@ -115,19 +115,25 @@ registered Nomad job passed `podman image inspect` on both hosts.
 
 ## Mitigation installed (2026-12-25)
 
-Both Nomad clients now run a systemd timer that repairs links at boot and
-every 5 minutes:
+Both Nomad clients now have two layers of mitigation, installed by
+`scripts/install-overlay-link-repair.sh`:
 
-- `scripts/systemd/overlay-link-repair.service` — oneshot running
-  `/usr/local/sbin/repair-overlay-links.sh`.
-- `scripts/systemd/overlay-link-repair.timer` — `OnBootSec=2min`,
-  `OnUnitActiveSec=5min`.
-- `scripts/install-overlay-link-repair.sh` — installs and enables both on a
-  host (`sudo ./scripts/install-overlay-link-repair.sh`).
+1. **Prevention** — `scripts/tmpfiles/overlay-support-cache.conf` pre-seeds
+   `/run/containers/storage/overlay/overlay-true` via systemd-tmpfiles. The
+   cache lives in tmpfs, so it is empty after reboot; pre-seeding makes
+   `checkAndRecordOverlaySupport()` return the cached positive result and
+   skip the support test that deletes `l/` on error. This is safe on these
+   hosts because overlay support is known-good (xfs backing store, d_type,
+   kernel `overlay` module).
+2. **Self-healing** — `scripts/systemd/overlay-link-repair.timer` runs
+   `/usr/local/sbin/repair-overlay-links.sh` at boot + 2 min and every 5 min
+   (`scripts/systemd/overlay-link-repair.service`). This covers link loss from
+   other causes, such as image removal.
 
 Verify with:
 
 ```bash
+ls -l /run/containers/storage/overlay/overlay-true
 systemctl status overlay-link-repair.timer
 journalctl -u overlay-link-repair.service -n 5
 ```
@@ -135,6 +141,21 @@ journalctl -u overlay-link-repair.service -n 5
 The timer also heals link loss from image removal. On 2026-12-25, `podman rmi`
 of the termix image removed 322 `l/` symlinks still referenced by other
 images; the repair restored them (`restored=322 already_ok=18 problems=0`).
+
+### Why not wipe all images on reboot?
+
+Re-pulling everything on boot is a sledgehammer, not a fix:
+
+- polaris has 354 images (hundreds of GB); re-pulling them every boot is slow
+  and can hit registry rate limits.
+- Several images are local-only or pinned to old tags/digests that may no
+  longer exist upstream (e.g. the homarr rollback digest, old CSI images,
+  `localhost/openclaw-dashboard`). A wipe would permanently lose them.
+- It does not fix the support-check bug; it just hides it until the next pull
+  is interrupted.
+
+Pre-seeding the cache plus the repair timer addresses the actual failure
+without touching image data.
 
 ## Prevention / follow-up
 
