@@ -33,8 +33,9 @@ nomad-pack run seerr --registry=mediaserver
 |----------|-------------|---------|
 | `port` | Seerr web interface port | `5055` |
 
-`seerr_uid` and `seerr_gid` exist in `variables.hcl` but are not passed to the
-container (the Seerr image does not consume PUID/PGID), so they have no effect.
+`seerr_uid` and `seerr_gid` are used by the restore job to set ownership
+of restored config files. The main Seerr container does not consume
+PUID/PGID.
 
 ## Access
 

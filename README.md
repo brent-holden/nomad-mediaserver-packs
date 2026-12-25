@@ -342,8 +342,8 @@ All packs default to the same UID (1002) and GID (1001) for consistent file perm
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `seerr_uid` | UID for Seerr process (defined but not passed to the container) | `1002` |
-| `seerr_gid` | GID for Seerr process (defined but not passed to the container) | `1001` |
+| `seerr_uid` | UID for Seerr config file ownership (restore job) | `1002` |
+| `seerr_gid` | GID for Seerr config file ownership (restore job) | `1001` |
 | `port` | Seerr web interface port | `5055` |
 | `image` | Container image | `docker.io/seerr/seerr:latest` |
 
