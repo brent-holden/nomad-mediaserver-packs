@@ -22,6 +22,7 @@ Exceptions: `doplarr` and `seerr-reverse-proxy` deploy only the main service;
 | `jellyfin` | Jellyfin Media Server | 8096 |
 | `radarr` | Radarr - Movie collection manager | 7878 |
 | `sonarr` | Sonarr - TV series collection manager | 8989 |
+| `lidarr` | Lidarr - Music collection manager | 8686 |
 | `prowlarr` | Prowlarr - Indexer manager | 9696 |
 | `seerr` | Seerr - Request management for Plex/Jellyfin/Emby | 5055 |
 | `seerr-reverse-proxy` | Caddy reverse proxy for Seerr with HTTPS | 80, 443 |
@@ -131,6 +132,7 @@ nomad-pack run jellyfin --registry=mediaserver
 - Jellyfin: http://your-server:8096
 - Radarr: http://your-server:7878
 - Sonarr: http://your-server:8989
+- Lidarr: http://your-server:8686
 - Prowlarr: http://your-server:9696
 - Seerr: http://your-server:5055 (or https://your-dns-name via reverse proxy)
 - Homarr: http://your-server:7575
@@ -161,6 +163,7 @@ The `deploy-media-server.yml` playbook in [nomad-mediaserver-infra](https://gith
 | Jellyfin | `jellyfin-config` | Configuration, database, and metadata |
 | Radarr | `radarr-config` | Configuration and database |
 | Sonarr | `sonarr-config` | Configuration and database |
+| Lidarr | `lidarr-config` | Configuration and database |
 | Prowlarr | `prowlarr-config` | Configuration and database |
 | Seerr | `seerr-config` | Configuration and database |
 | Homarr | `homarr-config` | Configuration and database |
@@ -329,6 +332,14 @@ All packs default to the same UID (1002) and GID (1001) for consistent file perm
 | `sonarr_uid` | UID for Sonarr process (PUID) | `1002` |
 | `sonarr_gid` | GID for Sonarr process (PGID) | `1001` |
 | `port` | Sonarr web interface port | `8989` |
+
+### Lidarr-Specific Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `lidarr_uid` | UID for Lidarr process (PUID) | `1002` |
+| `lidarr_gid` | GID for Lidarr process (PGID) | `1001` |
+| `port` | Lidarr web interface port | `8686` |
 
 ### Prowlarr-Specific Variables
 
@@ -608,6 +619,15 @@ Each pack creates multiple Nomad jobs following the naming convention `{service}
 | `sonarr-update` | batch/periodic | Daily version check (if enabled) |
 | `sonarr-restore` | batch/parameterized | On-demand restore (if enabled) |
 
+### Lidarr Pack
+
+| Job | Type | Description |
+|-----|------|-------------|
+| `lidarr` | service | Main Lidarr service |
+| `lidarr-backup` | batch/periodic | Daily backup (if enabled) |
+| `lidarr-update` | batch/periodic | Daily version check (if enabled) |
+| `lidarr-restore` | batch/parameterized | On-demand restore (if enabled) |
+
 ### Prowlarr Pack
 
 | Job | Type | Description |
@@ -719,6 +739,7 @@ The update jobs detect the latest stable version by querying Docker Hub and filt
 | Jellyfin | linuxserver/jellyfin | `X.X.X` | `10.10.3` |
 | Radarr | linuxserver/radarr | `X.X.X` | `7.1.2` |
 | Sonarr | linuxserver/sonarr | `X.X.X` | `4.0.20` |
+| Lidarr | linuxserver/lidarr | `X.X.X.X` | `2.7.1.4417` |
 | Prowlarr | linuxserver/prowlarr | `X.X.X` | `3.2.1` |
 | Seerr | GitHub releases (seerr-team/seerr) | `vX.X.X` | `v3.5.2` |
 | Tautulli | linuxserver/tautulli | `X.X.X` | `2.15.0` |
@@ -777,6 +798,7 @@ nomad-pack run radarr --registry=mediaserver -var enable_update=false
 - **Jellyfin**: `data/*`, `config/*`
 - **Radarr**: `radarr.db`, `config.xml`, `Backups/*`
 - **Sonarr**: `sonarr.db`, `config.xml`, `Backups/*`
+- **Lidarr**: `lidarr.db`, `config.xml`, `Backups/*`
 - **Prowlarr**: `prowlarr.db`, `config.xml`, `Backups/*`
 - **Seerr**: `db/db.sqlite3`, `settings.json`
 - **Tautulli**: `tautulli.db`, `config.ini`, `backups/*`
@@ -836,7 +858,7 @@ nomad-pack run radarr --registry=mediaserver \
 
 **Available restore jobs:**
 - `plex-restore`, `jellyfin-restore`
-- `radarr-restore`, `sonarr-restore`, `prowlarr-restore`
+- `radarr-restore`, `sonarr-restore`, `lidarr-restore`, `prowlarr-restore`
 - `seerr-restore`, `tautulli-restore`, `sabnzbd-restore`, `unmanic-restore`, `fileflows-restore`, `tracearr-restore`, `questarr-restore`
 
 See [nomad-mediaserver-infra](https://github.com/brent-holden/nomad-mediaserver-infra) for the Ansible playbooks that handle this workflow automatically.
@@ -915,7 +937,7 @@ No special setup required. Jellyfin initializes on first run.
 
 ## SABnzbd Setup
 
-SABnzbd is a Usenet download client that integrates with Radarr and Sonarr.
+SABnzbd is a Usenet download client that integrates with Radarr, Sonarr, and Lidarr.
 
 ### Initial Configuration
 
@@ -932,6 +954,7 @@ Configure categories in SABnzbd (Config → Categories) to sort downloads by typ
 |----------|--------|---------|
 | `movies` | `/media/downloads/complete/movies` | Radarr |
 | `tv` | `/media/downloads/complete/tv` | Sonarr |
+| `music` | `/media/downloads/complete/music` | Lidarr |
 
 ### Connecting to *arr Apps
 
@@ -942,11 +965,11 @@ In each *arr app (Settings → Download Clients → Add → SABnzbd):
 | Host | `192.168.0.10` |
 | Port | `8080` |
 | API Key | Found in SABnzbd Config → General → API Key |
-| Category | `movies` / `tv` (matching the *arr app) |
+| Category | `movies` / `tv` / `music` (matching the *arr app) |
 
 ## *Arr Stack Setup
 
-The *arr apps (Radarr, Sonarr, Prowlarr) work together with SABnzbd as an automated media management stack.
+The *arr apps (Radarr, Sonarr, Lidarr, Prowlarr) work together with SABnzbd as an automated media management stack.
 
 ### Recommended Deployment Order
 
@@ -954,9 +977,10 @@ The *arr apps (Radarr, Sonarr, Prowlarr) work together with SABnzbd as an automa
 2. **Prowlarr** - Indexer manager (configure indexers)
 3. **Radarr** - Movie management (connect to Prowlarr + SABnzbd)
 4. **Sonarr** - TV series management (connect to Prowlarr + SABnzbd)
-5. **Seerr** - Request management (connect to Plex/Jellyfin/Emby + Radarr/Sonarr)
-6. **Homarr** - Dashboard (add links to all services)
-7. **Tracearr** (recommended) *or* **Tautulli** - Playback monitoring. Tracearr covers Plex, Jellyfin, and Emby and can import Tautulli history; Tautulli is Plex-only
+5. **Lidarr** - Music management (connect to Prowlarr + SABnzbd)
+6. **Seerr** - Request management (connect to Plex/Jellyfin/Emby + Radarr/Sonarr)
+7. **Homarr** - Dashboard (add links to all services)
+8. **Tracearr** (recommended) *or* **Tautulli** - Playback monitoring. Tracearr covers Plex, Jellyfin, and Emby and can import Tautulli history; Tautulli is Plex-only
 
 ### Service Connections
 
@@ -965,9 +989,10 @@ After deployment, configure the services to communicate:
 | Service | Connects To | Configuration Path |
 |---------|-------------|-------------------|
 | SABnzbd | Usenet providers | Config → Servers |
-| Prowlarr | Radarr, Sonarr | Settings → Apps |
+| Prowlarr | Radarr, Sonarr, Lidarr | Settings → Apps |
 | Radarr | Prowlarr, SABnzbd | Settings → Indexers, Settings → Download Clients |
 | Sonarr | Prowlarr, SABnzbd | Settings → Indexers, Settings → Download Clients |
+| Lidarr | Prowlarr, SABnzbd | Settings → Indexers, Settings → Download Clients |
 | Seerr | Plex/Jellyfin/Emby, Radarr, Sonarr | Settings → Media Server, Settings → Services |
 | Tautulli | Plex | Settings → Plex Media Server |
 | Tracearr | Plex/Jellyfin/Emby | First-run setup wizard, then Settings |
@@ -981,6 +1006,7 @@ All services mount the media volume at `/media`. Configure paths as:
 | SABnzbd | `/media/downloads/complete` | `/media/downloads/incomplete` |
 | Radarr | `/media/movies` | N/A |
 | Sonarr | `/media/tv` | N/A |
+| Lidarr | `/media/music` | N/A |
 
 **Download Client Paths in *arr Apps:**
 
@@ -988,6 +1014,7 @@ All services mount the media volume at `/media`. Configure paths as:
 |---------|----------------------|
 | Radarr | `/media/downloads/complete/movies` |
 | Sonarr | `/media/downloads/complete/tv` |
+| Lidarr | `/media/downloads/complete/music` |
 
 ### API Keys
 
@@ -1015,6 +1042,7 @@ nomad-pack run prowlarr --registry=mediaserver
 # Deploy media managers
 nomad-pack run radarr --registry=mediaserver
 nomad-pack run sonarr --registry=mediaserver
+nomad-pack run lidarr --registry=mediaserver
 
 # Deploy download client
 nomad-pack run sabnzbd --registry=mediaserver
@@ -1051,6 +1079,7 @@ nomad-pack destroy plex --registry=mediaserver
 nomad-pack destroy jellyfin --registry=mediaserver
 nomad-pack destroy radarr --registry=mediaserver
 nomad-pack destroy sonarr --registry=mediaserver
+nomad-pack destroy lidarr --registry=mediaserver
 nomad-pack destroy prowlarr --registry=mediaserver
 nomad-pack destroy seerr --registry=mediaserver
 nomad-pack destroy seerr-reverse-proxy --registry=mediaserver
