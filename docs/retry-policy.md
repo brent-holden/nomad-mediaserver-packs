@@ -47,6 +47,12 @@ depends on them:
 - `cifs-csi-plugin-controller`: reschedules every 10 seconds.
 - `cifs-csi-plugin-node`: task restart delay/interval of 10 seconds.
 
+### Graceful shutdown
+
+Service tasks set `shutdown_delay = "10s"` and `kill_timeout = "30s"` so
+Nomad removes them from Consul before stopping the container and stateful
+processes have time to exit cleanly.
+
 ### Batch/periodic jobs
 
 Backup, update, restore, and health-check jobs keep their normal schedules and

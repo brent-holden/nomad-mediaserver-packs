@@ -38,6 +38,9 @@ job "homarr" {
     }
 
     task "homarr" {
+      shutdown_delay = "10s"
+      kill_timeout   = "30s"
+
       driver = "podman"
 
       resources {
