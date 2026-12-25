@@ -2,7 +2,8 @@
 
 Incident date: 2026-12-25
 Hosts: `aurora.lan.eventide.network`, `polaris.lan.eventide.network`
-Plugin: `registry.k8s.io/sig-storage/smbplugin:v1.19.1` (CSI plugin ID `cifs`)
+Plugin: `registry.k8s.io/sig-storage/smbplugin:v1.19.1` (CSI plugin ID `cifs`);
+upgraded to `v1.20.4` after the incident (see below)
 
 ## Symptom
 
@@ -191,10 +192,21 @@ migration failure, not storage. Actions taken:
 - Pinned the job to the previous working image by digest:
   `ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9`.
 - Captured the job in `jobs/homarr.nomad.hcl` (encryption key moved to the
-  `nomad/jobs/homarr` Nomad variable) and pinned the `packs/homarr` default
-  image to the same digest.
+  `nomad/jobs/homarr` Nomad variable).
 - Verified HTTP 200 on port 7575.
 
-A proper v2 upgrade needs a deliberate migration path (likely via an
-intermediate v1 release). Do not move the job back to `latest` without testing
-the migration on a copy of the DB.
+The pack and job definitions now use `ghcr.io/homarr-labs/homarr:latest` per
+the "latest unless pinning is required" policy. The live job remains on the
+April 2026 v1 build until the v2 migration is validated; redeploying
+`jobs/homarr.nomad.hcl` will trigger the failing migration. A proper v2
+upgrade needs a deliberate migration path (likely via an intermediate v1
+release). Test on a copy of the DB before deploying `latest`.
+
+## SMB driver upgrade (2026-12-25)
+
+After the incident, the plugin was upgraded from v1.19.1 to v1.20.4, the
+latest upstream release. The v1.20.x series contains security/CVE fixes and
+sidecar updates; no CSI interface changes affecting Nomad were identified.
+The controller and both node plugins reported healthy after the rolling
+update, and existing CSI volume mounts stayed up. The version is set in
+`nomad-mediaserver-infra` (`csi_smb_image`) and `nomad-csi-cifs`.

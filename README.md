@@ -747,7 +747,7 @@ The update jobs detect the latest stable version by querying Docker Hub and filt
 | Unmanic | josh5/unmanic | `X.X.X` | `0.2.6` |
 | FileFlows | revenz/fileflows | `YY.MM` or `YY.MM.N` | `26.12` |
 | Tracearr | GitHub releases (connorgallopo/Tracearr) | `vX.X.X` | `v3.4.0` |
-| Homarr | GitHub releases (homarr-labs/homarr) | `X.X.X` | `1.0.0` (pinned v1 digest) |
+| Homarr | GitHub releases (homarr-labs/homarr) | `vX.X.X` | `v2.17.1` |
 | Questarr | GitHub releases (Doezer/Questarr) | `vX.X.X` | `v1.7.3` |
 
 **Note:** Plex uses the official Plex API at `plex.tv` to get the latest version, not the linuxserver container image.
@@ -766,7 +766,7 @@ EOH
 }
 ```
 
-When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. Most service templates set `force_pull = true` in their Podman config, which ensures the container runtime pulls the image on restart rather than using a cached version. FileFlows exposes `force_pull` as a variable (default `false`) so restarts never upgrade it silently, and `seerr-reverse-proxy` does not set it. Most services use the `:latest` tag by default; FileFlows and Homarr are pinned to specific versions/digests, so their update jobs only record the available version and do not restart the service.
+When the update job writes a new version to the Nomad variable, the rendered template changes. Nomad detects this change and restarts the task. Most service templates set `force_pull = true` in their Podman config, which ensures the container runtime pulls the image on restart rather than using a cached version. FileFlows exposes `force_pull` as a variable (default `false`) so restarts never upgrade it silently, and `seerr-reverse-proxy` does not set it. Most services use the `:latest` tag by default. FileFlows is pinned to a numeric version and does not include the version-trigger env var, so its update job only records the available version without restarting the service.
 
 ### Retry Policy
 

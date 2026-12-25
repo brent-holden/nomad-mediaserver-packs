@@ -17,24 +17,20 @@ See `variables.hcl` for all available configuration options.
 
 ## Container image
 
-The default image is pinned to the April 2026 v1 build:
+The pack uses `ghcr.io/homarr-labs/homarr:latest` by default, so restarts pull
+the current image. The update job records the latest version in
+`nomad/jobs/homarr-version`, a separate variable from the encryption key in
+`nomad/jobs/homarr`, so it cannot overwrite the key.
 
-```
-ghcr.io/homarr-labs/homarr@sha256:f764f6bc4e3f92b66600bf41c2fa78a90f30a9d1a27531061e43463b5b9415e9
-```
+**Upgrade warning:** the v2.17.1 migration fails on a v1 database with
+`integrationWidgetSupport[integrationKind] is not iterable`. Test the migration
+on a copy of the `homarr-config` volume before deploying `latest` to an
+existing v1 installation. The currently running job is kept on the April 2026
+v1 build until that migration is validated.
 
-Do not switch to `latest` without testing the v1→v2 database migration on a
-copy of the `homarr-config` volume. The v2.17.1 migration fails on the
-existing v1 database with
-`integrationWidgetSupport[integrationKind] is not iterable`.
-
-The live job is also defined in `jobs/homarr.nomad.hcl`, which reads the
-encryption key from the `nomad/jobs/homarr` Nomad variable.
-
-The update job writes the version to `nomad/jobs/homarr-version`, a separate
-variable, so it cannot overwrite the encryption key. Because the image is
-pinned and the template no longer includes the `DOCKER_IMAGE_VERSION` trigger,
-version updates do not restart Homarr; upgrades are deliberate.
+The live job is defined in `jobs/homarr.nomad.hcl`, which reads the encryption
+key from the `nomad/jobs/homarr` Nomad variable. The job file uses `latest`;
+redeploying it will upgrade the live job and trigger the v2 migration.
 
 ## Usage
 
