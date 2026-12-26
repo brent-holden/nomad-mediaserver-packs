@@ -176,14 +176,20 @@ if failures:
         print(" - %s" % f)
     if WEBHOOK:
         try:
-            body = json.dumps(
-                {
+            msg = "\n".join(failures)
+            if "hooks.slack.com" in WEBHOOK:
+                payload = {"text": "FileFlows health check FAILED\n" + msg}
+            elif "discord" in WEBHOOK.lower():
+                payload = {"content": "**FileFlows health check FAILED**\n" + msg}
+            else:
+                # Gotify and generic webhooks
+                payload = {
                     "title": "FileFlows health check FAILED",
-                    "message": "\n".join(failures),
-                    # Discord-compatible key; Gotify ignores unknown fields
-                    "content": "**FileFlows health check FAILED**\n" + "\n".join(failures),
+                    "message": msg,
+                    "content": "**FileFlows health check FAILED**\n" + msg,
+                    "text": "FileFlows health check FAILED\n" + msg,
                 }
-            ).encode()
+            body = json.dumps(payload).encode()
             req = urllib.request.Request(WEBHOOK, data=body, headers={"Content-Type": "application/json"})
             urllib.request.urlopen(req, timeout=10)
         except Exception as e:
