@@ -177,7 +177,7 @@ variable "node_hostnames" {
 
 # Update job behavior
 variable "auto_apply_update" {
-  description = "Automatically re-submit the fileflows job with the newest image tag when one is found. If false, the new version is only recorded in the Nomad variable (apply it manually by re-deploying the pack with the new image tag)."
+  description = "Automatically re-submit the fileflows job when a new YY.MM image tag is found. Patch releases re-use the same tag and are only detected/recorded, never auto-applied (pull the image on the host and restart the job). If false, all updates are only recorded in the Nomad variable."
   type        = bool
   default     = false
 }

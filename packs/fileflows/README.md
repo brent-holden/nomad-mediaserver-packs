@@ -9,10 +9,11 @@ This pack deploys [FileFlows](https://fileflows.com) to Nomad, with optional bac
   and destroy files being replaced); direct writes bypass it. See
   `examples/media-drive-volume.hcl`.
 
-1. **Nomad Variables** - Set the FileFlows version:
-   ```bash
-   nomad var put nomad/jobs/fileflows version="latest"
-   ```
+1. **Nomad Variables** - None required. The `fileflows-update` job creates and
+   maintains `nomad/jobs/fileflows` (`version`, `app_version`,
+   `running_app_version`, `previous_version`, `previous_app_version`). Do not
+   `nomad var put` over it without `-force`-style care: `var put` replaces all
+   items in the variable.
 
 2. **Host Volumes** - Configure on your Nomad clients:
    - `fileflows-config` - Persistent configuration and database storage
@@ -106,6 +107,12 @@ This pack creates up to 5 Nomad jobs:
 | `enable_update` | Enable update job | `true` |
 | `update_cron_schedule` | Update schedule | `0 3 * * *` (3am daily) |
 | `nomad_variable_path` | Nomad variable path | `nomad/jobs/fileflows` |
+| `auto_apply_update` | Auto-apply new `YY.MM` tags (patches are never auto-applied) | `false` |
+
+The update job records `version` (highest numeric Docker tag), `app_version`
+(latest stable release from the FileFlows news feed), `running_app_version`
+(read from the web UI), and the previous values for rollback. It detects both
+new `YY.MM` tags and patch releases that re-use the same tag (e.g. 26.12.3).
 
 ### Restore Configuration
 
@@ -187,13 +194,24 @@ from Ubuntu repos) blocks **all** file processing while the Nomad job stays gree
 
 Upgrades are handled by `fileflows-update`:
 
-- It records the newest stable tag and the previous one in the Nomad variable
-  `nomad/jobs/fileflows` (`version`, `previous_version`).
-- With `auto_apply_update = false` (default) it does **not** apply the upgrade — redeploy with
-  `nomad-pack run packs/fileflows --name=fileflows -var image=docker.io/revenz/fileflows:<tag>`
-  when you want it.
-- With `auto_apply_update = true` it re-submits the running job spec with the new tag
-  (recorded as a new Nomad job version, easy to roll back).
+- It records the newest stable tag, the running/latest application versions, and
+  the previous values in the Nomad variable `nomad/jobs/fileflows`.
+- **New `YY.MM` tags** (e.g. 26.12 → 27.01):
+  - With `auto_apply_update = false` (default) it does **not** apply the upgrade — redeploy with
+    `nomad-pack run packs/fileflows --name=fileflows -var image=docker.io/revenz/fileflows:<tag>`
+    when you want it.
+  - With `auto_apply_update = true` it re-submits the running job spec with the new tag
+    (recorded as a new Nomad job version, easy to roll back).
+- **Patch releases** (e.g. 26.12.2 → 26.12.3) re-use the same `YY.MM` tag, so
+  re-submitting the job cannot pull them. The job detects them by comparing the
+  running web UI version against the FileFlows news feed, records them, and
+  prints the manual steps:
+  ```bash
+  ssh polaris 'sudo podman pull docker.io/revenz/fileflows:26.12'
+  nomad job restart fileflows
+  ```
+  Tag the old image first if you want a rollback point:
+  `sudo podman tag <old-image-id> localhost/fileflows-rollback:<old-version>`.
 
 Recording a version does not restart FileFlows: the template no longer includes
 the `DOCKER_IMAGE_VERSION` trigger, so the service only restarts when you
