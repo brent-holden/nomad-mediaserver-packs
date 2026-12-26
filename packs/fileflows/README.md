@@ -241,7 +241,9 @@ silently killed processing for months.
 
 The job exits non-zero on failure, which is visible in `nomad status fileflows-health` and in
 Nomad's `job_summary.failed` metric (Prometheus scrapes Nomad, so it can drive a Grafana alert).
-Set `health_webhook_url` to also POST failures to Gotify/Discord/etc.
+Set `health_webhook_url` to also POST failures to a webhook. The payload
+includes both Gotify (`title`/`message`) and Discord (`content`) keys, so either
+service works without a proxy.
 
 ## DockerMods — keep the enabled set minimal
 

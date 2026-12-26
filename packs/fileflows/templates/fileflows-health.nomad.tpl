@@ -177,7 +177,12 @@ if failures:
     if WEBHOOK:
         try:
             body = json.dumps(
-                {"title": "FileFlows health check FAILED", "message": "\n".join(failures)}
+                {
+                    "title": "FileFlows health check FAILED",
+                    "message": "\n".join(failures),
+                    # Discord-compatible key; Gotify ignores unknown fields
+                    "content": "**FileFlows health check FAILED**\n" + "\n".join(failures),
+                }
             ).encode()
             req = urllib.request.Request(WEBHOOK, data=body, headers={"Content-Type": "application/json"})
             urllib.request.urlopen(req, timeout=10)
